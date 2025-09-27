@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CasaGo - Home</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/patches.css">
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f5f5; }
+    header { background:#ff6f61; color:#fff; padding:1rem; text-align:center; }
+    main { padding:1rem; max-width:1200px; margin:0 auto; }
+    .search-bar { display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:2rem; }
+    .search-bar input, .search-bar button { padding:.5rem; font-size:1rem; }
+    .properties { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:1rem; }
+    .property-card { background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+    .property-card img { width:100%; display:block; }
+    .property-info { padding:1rem; }
+    .property-info h3 { margin:0 0 .5rem 0; }
+    .property-info p { margin:0; font-size:.9rem; color:#555; }
+    #dates-summary { margin-top:1rem; padding:.5rem; background:#fff; border-radius:5px; display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CasaGo</h1>
+  </header>
+  <main>
+    <section class="search-bar">
+      <input type="text" id="city" placeholder="Cidade" list="cities">
+      <datalist id="cities">
+        <!-- JS irá popular todas as cidades -->
+      </datalist>
+      <input type="date" id="checkin">
+      <input type="date" id="checkout">
+      <button id="search-btn">Buscar</button>
+    </section>
+
+    <div id="dates-summary">
+      <p>Datas selecionadas: <span id="summary-text"></span></p>
+    </div>
+
+    <section class="properties" id="properties-list">
+      <!-- JS irá popular propriedades -->
+    </section>
+  </main>
+
+  <script>
+    // --- Autocomplete cidades ---
+    const cities = ["São Paulo","Rio de Janeiro","Belo Horizonte","Brasília","Salvador","Fortaleza","Curitiba","Recife","Porto Alegre","Manaus"];
+    const datalist = document.getElementById('cities');
+    cities.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      datalist.appendChild(opt);
+    });
+
+    // --- Painel resumo datas ---
+    const checkin = document.getElementById('checkin');
+    const checkout = document.getElementById('checkout');
+    const summary = document.getElementById('dates-summary');
+    const summaryText = document.getElementById('summary-text');
+
+    function updateSummary() {
+      if(checkin.value && checkout.value) {
+        summaryText.textContent = `${checkin.value} até ${checkout.value}`;
+        summary.style.display = 'block';
+      } else {
+        summary.style.display = 'none';
+      }
+    }
+
+    checkin.addEventListener('change', updateSummary);
+    checkout.addEventListener('change', updateSummary);
+
+    // --- Listagem de propriedades ---
+    function loadProperties() {
+      const list = document.getElementById('properties-list');
+      list.innerHTML = '';
+      const props = JSON.parse(localStorage.getItem('properties') || '[]');
+      props.forEach((p,i) => {
+        const card = document.createElement('div');
+        card.className = 'property-card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.title}">
+          <div class="property-info">
+            <h3>${p.title}</h3>
+            <p>${p.city}</p>
+            <p>${p.price}</p>
+            <button onclick="viewProperty(${i})">Ver detalhes</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function viewProperty(index) {
+      const props = JSON.parse(localStorage.getItem('properties') || '[]');
+      const p = props[index];
+      if(!p) return alert('Propriedade não encontrada');
+      window.location.href = `property.html?index=${index}`;
+    }
+
+    document.getElementById('search-btn').addEventListener('click', () => {
+      const city = document.getElementById('city').value;
+      const props = JSON.parse(localStorage.getItem('properties') || '[]');
+      const filtered = props.filter(p => p.city.toLowerCase().includes(city.toLowerCase()));
+      const list = document.getElementById('properties-list');
+      list.innerHTML = '';
+      filtered.forEach((p,i) => {
+        const card = document.createElement('div');
+        card.className = 'property-card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.title}">
+          <div class="property-info">
+            <h3>${p.title}</h3>
+            <p>${p.city}</p>
+            <p>${p.price}</p>
+            <button onclick="viewProperty(${i})">Ver detalhes</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    });
+
+    loadProperties();
+  </script>
+</body>
+</html>
